@@ -4,22 +4,14 @@ import TodoList from "./components/TaskList";
 
 function App() {
   return (
-    <div>
-      <div class=" w-full max-w-4xl mx-auto">
-        <div class="title inline-block w-full font-poppins text-4xl font-bold uppercase text-center mx-auto mt-8 mb-6 text-black-1 sm:text-3xl">
-          TODO List App
-        </div>
-        <div>
-          <TaskHeader />
-          <TodoList />
-        </div>
-      </div>
+    <div className="planner-shell"><main className="planner-main"><header className="planner-heading"><span className="planner-kicker">PERSONAL WORKSPACE</span><h1>Make room for what matters.</h1><p>A little progress every day. Plan, prioritise and complete your tasks.</p><span className="planner-date">{new Date().toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"long"})}</span></header><div className="planner-board"><TaskHeader />
+          <TodoList /></div></main>
 
       <Toaster
         position="bottom-right"
         toastOptions={{
           style: {
-            fontSize: "1.4rem",
+            fontSize: "1rem",
           },
         }}
       />
