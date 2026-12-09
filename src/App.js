@@ -1,22 +1,29 @@
-import { Toaster } from "react-hot-toast";
-import TaskHeader from "./components/TaskHeader";
-import TodoList from "./components/TaskList";
+import {useState} from 'react';
+import {useDispatch,useSelector} from 'react-redux';
+import {v4 as uuid} from 'uuid';
+import {FiCheck,FiPlus,FiSearch,FiCalendar,FiInbox,FiCheckCircle,FiClock,FiGrid,FiEdit2,FiTrash2,FiX} from 'react-icons/fi';
+import {addTodo,updateTodo,deleteTodo} from './slices/todoSlice';
+import {localDay,filterTasks,taskStats} from './taskModel';
 
-function App() {
-  return (
-    <div className="planner-shell"><main className="planner-main"><header className="planner-heading"><span className="planner-kicker">PERSONAL WORKSPACE</span><h1>Make room for what matters.</h1><p>A little progress every day. Plan, prioritise and complete your tasks.</p><span className="planner-date">{new Date().toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"long"})}</span></header><div className="planner-board"><TaskHeader />
-          <TodoList /></div></main>
-
-      <Toaster
-        position="bottom-right"
-        toastOptions={{
-          style: {
-            fontSize: "1rem",
-          },
-        }}
-      />
-    </div>
-  );
+const statuses=[['incomplete','To do'],['progress','In progress'],['complete','Done']];
+const views=[['all','All tasks',FiGrid],['today','Today',FiCalendar],['upcoming','Upcoming',FiClock],['overdue','Overdue',FiInbox],['complete','Completed',FiCheckCircle]];
+const blank={taskTitle:'',status:'incomplete',priority:'medium',dueDate:'',notes:''};
+function App(){
+ const tasks=useSelector(s=>s.todo.todoList), dispatch=useDispatch();
+ const [view,setView]=useState('all'),[query,setQuery]=useState(''),[priority,setPriority]=useState('all'),[mode,setMode]=useState('board'),[editor,setEditor]=useState(null),[deleting,setDeleting]=useState(null);
+ const today=localDay(), stats=taskStats(tasks,today), filtered=filterTasks(tasks,{view,query,priority,today});
+ function openNew(status='incomplete'){setEditor({...blank,status});}
+ function save(e){e.preventDefault();const taskTitle=editor.taskTitle.trim();if(!taskTitle)return;const item={...editor,taskTitle,notes:editor.notes.trim()};if(item.id)dispatch(updateTodo(item));else dispatch(addTodo({...item,id:uuid(),time:new Date().toISOString()}));setEditor(null);}
+ function move(task,status){dispatch(updateTodo({id:task.id,status}));}
+ function card(t){return <article className={'task-card '+(t.status==='complete'?'done':'')} key={t.id} onDragOver={e=>e.preventDefault()} draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';}}>
+ <div className="card-top"><span className={'priority '+(t.priority||'medium')}>{t.priority||'medium'} priority</span><div className="card-tools"><button title="Edit task" aria-label={'Edit '+t.taskTitle} onClick={()=>setEditor({...blank,...t})}><FiEdit2/></button><button title="Delete task" aria-label={'Delete '+t.taskTitle} onClick={()=>setDeleting(t)}><FiTrash2/></button></div></div>
+ <h3>{t.taskTitle}</h3>{t.notes&&<p className="notes">{t.notes}</p>}<div className="card-footer"><span className={t.dueDate&&t.dueDate<today&&t.status!=='complete'?'late':''}><FiCalendar/> {t.dueDate||'No due date'}</span><button className="complete-btn" aria-label={t.status==='complete'?'Reopen '+t.taskTitle:'Complete '+t.taskTitle} onClick={()=>move(t,t.status==='complete'?'incomplete':'complete')}><FiCheck/></button></div><label className="move-label">Status<select value={t.status} onChange={e=>move(t,e.target.value)}>{statuses.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label></article>}
+ return <div className="workspace"><aside className="sidebar"><div className="brand"><span className="brand-icon"><FiCheck/></span><div>Daymark<small>PERSONAL WORKSPACE</small></div></div><button className="new-task" onClick={()=>openNew()}><FiPlus/> New task</button><p className="nav-label">WORKSPACE</p><nav aria-label="Task views">{views.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} aria-current={view===id?'page':undefined} onClick={()=>setView(id)}><Icon/>{label}{id==='all'&&<span>{stats.total}</span>}{id==='today'&&<span>{stats.today}</span>}</button>)}</nav><div className="sidebar-bottom"><span>YOUR SPACE, YOUR PACE</span><p>Small steps make meaningful progress.</p><small>Tasks are stored on this device.</small></div></aside>
+ <main className="main"><header className="topbar"><span>Workspace / {views.find(v=>v[0]===view)[1]}</span><span>{new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'})}</span></header><section className="hero"><div><p className="eyebrow">PLAN WITH INTENTION</p><h1>Make today count.</h1><p>Organise your priorities, focus on what matters, and move forward.</p></div><button className="primary" onClick={()=>openNew()}><FiPlus/> Add task</button></section>
+ <section className="metrics" aria-label="Task overview"><div><span>Total tasks</span><strong>{stats.total}</strong><small>Across your workspace</small></div><div><span>Due today</span><strong>{stats.today}</strong><small>{stats.overdue} overdue</small></div><div><span>Completed</span><strong>{stats.completed}</strong><small>{stats.progress} in progress</small></div><div className="progress-metric"><span>Completion rate</span><strong>{stats.percent}%</strong><progress value={stats.percent} max="100" aria-label="Completion rate"/></div></section>
+ <section className="task-area"><div className="toolbar"><h2>{views.find(v=>v[0]===view)[1]} <small>{filtered.length}</small></h2><div className="filters"><label className="search"><FiSearch/><input aria-label="Search tasks" placeholder="Search tasks..." value={query} onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter priority" value={priority} onChange={e=>setPriority(e.target.value)}><option value="all">All priorities</option>{['high','medium','low'].map(p=><option key={p} value={p}>{p}</option>)}</select><div className="switch"><button aria-pressed={mode==='board'} onClick={()=>setMode('board')}>Board</button><button aria-pressed={mode==='list'} onClick={()=>setMode('list')}>List</button></div></div></div>
+ {mode==='board'?<div className="kanban">{statuses.map(([status,label])=><section key={status} className="lane" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const task=tasks.find(t=>t.id===e.dataTransfer.getData('text/plain'));if(task)move(task,status);}}><div className="lane-heading"><span className={'dot '+status}/><h3>{label}</h3><span className="count">{filtered.filter(t=>t.status===status).length}</span><button aria-label={'Add '+label+' task'} onClick={()=>openNew(status)}><FiPlus/></button></div>{filtered.filter(t=>t.status===status).map(card)}{!filtered.some(t=>t.status===status)&&<p className="empty">No matching tasks</p>}</section>)}</div>:<div className="list-view">{filtered.map(card)}{!filtered.length&&<p className="empty">No matching tasks. Add a task or change your filters.</p>}</div>}</section></main>
+ {editor&&<div className="overlay" onClick={()=>setEditor(null)}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape')setEditor(null);}}><header><h2 id="editor-title">{editor.id?'Edit task':'New task'}</h2><button aria-label="Close" onClick={()=>setEditor(null)}><FiX/></button></header><form onSubmit={save}><label>Task name<input autoFocus required maxLength={120} value={editor.taskTitle} onChange={e=>setEditor({...editor,taskTitle:e.target.value})}/></label><label>Notes<textarea rows={3} maxLength={2000} value={editor.notes} onChange={e=>setEditor({...editor,notes:e.target.value})}/></label><div className="form-grid"><label>Priority<select value={editor.priority} onChange={e=>setEditor({...editor,priority:e.target.value})}>{['high','medium','low'].map(p=><option key={p}>{p}</option>)}</select></label><label>Due date<input type="date" value={editor.dueDate} onChange={e=>setEditor({...editor,dueDate:e.target.value})}/></label></div><label>Status<select value={editor.status} onChange={e=>setEditor({...editor,status:e.target.value})}>{statuses.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><footer><button type="button" onClick={()=>setEditor(null)}>Cancel</button><button className="primary" type="submit" disabled={!editor.taskTitle.trim()}>Save task</button></footer></form></section></div>}
+ {deleting&&<div className="overlay"><section className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"><h2 id="delete-title">Delete task?</h2><p>{deleting.taskTitle}</p><footer><button autoFocus onClick={()=>setDeleting(null)}>Cancel</button><button className="danger" onClick={()=>{dispatch(deleteTodo(deleting.id));setDeleting(null);}}>Delete task</button></footer></section></div>}</div>;
 }
-
 export default App;
