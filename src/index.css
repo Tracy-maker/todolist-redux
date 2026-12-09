@@ -2,3 +2,5 @@
 @tailwind components;
 @tailwind utilities;
 
+
+body{margin:0;background:#edf2ee;color:#253a32;font-family:Inter,system-ui,sans-serif}.planner-shell{min-height:100vh;padding:clamp(20px,6vw,80px) 18px}.planner-main{max-width:960px;margin:auto}.planner-heading{padding:0 0 32px}.planner-kicker{font-size:12px;letter-spacing:.15em;font-weight:700;color:#557762}.planner-heading h1{font-size:clamp(32px,5vw,62px);line-height:1.08;letter-spacing:-.06em;font-weight:700;margin:12px 0}.planner-heading p{color:#52675b;font-size:17px}.planner-date{display:inline-block;margin-top:18px;font-weight:600;font-size:14px;color:#557762}.planner-board{background:white;border:1px solid #d6e2d9;border-radius:22px;padding:clamp(14px,4vw,38px);box-shadow:0 12px 35px #314b3510}.planner-board button{border-radius:10px;transition:filter .2s}.planner-board button:hover{filter:brightness(.96)}.planner-board input,.planner-board select{border-radius:9px}.planner-board button:focus-visible,.planner-board input:focus-visible,.planner-board select:focus-visible{outline:2px solid #527c61;outline-offset:3px}
